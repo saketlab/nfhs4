@@ -1,0 +1,79 @@
+# Cached at connect-time to avoid repeated dbListTables() calls.
+.nfhs4_partition_tbls <- function(con) {
+  cached <- attr(con, "nfhs4_partition")
+  if (!is.null(cached)) return(cached)
+  all_tbls <- DBI::dbListTables(con)
+  raw <- all_tbls[!grepl("^meta_|^labels\\.", all_tbls)]
+  list(
+    raw   = raw[!raw %in% NFHS4_VIEW_NAMES],
+    views = intersect(all_tbls, NFHS4_VIEW_NAMES)
+  )
+}
+
+
+#' Get a lazy tbl for a table or pre-joined view
+#'
+#' Accepts raw data tables (`"individual"`, `"children"`, ...) and pre-joined
+#' views (`"mother_child"`, `"hh_member"`, ...). See [nfhs4_tables()] and
+#' [nfhs4_views()].
+#'
+#' @param con Connection from [nfhs4_connect()].
+#' @param table Table or view name.
+#'
+#' @return Lazy `tbl_dbi`.
+#' @export
+#'
+#' @examples
+#' \donttest{
+#' con <- nfhs4_connect("~/data/nfhs4")
+#'
+#' # Raw table
+#' ind <- nfhs4_table(con, "individual")
+#'
+#' # Pre-joined view
+#' mc <- nfhs4_table(con, "mother_child")
+#' mc |>
+#'   dplyr::select(caseid, v024, v457, hw5) |>
+#'   dplyr::collect()
+#' }
+nfhs4_table <- function(con, table) {
+  tbls <- .nfhs4_partition_tbls(con)
+  if (!table %in% c(tbls$raw, tbls$views)) {
+    cli::cli_abort(c(
+      "x" = "Table/view {.val {table}} not found.",
+      "i" = "Data tables: {.val {tbls$raw}}",
+      "i" = "Pre-joined views: {.val {tbls$views}}"
+    ))
+  }
+  dplyr::tbl(con, table)
+}
+
+
+#' List raw data tables
+#'
+#' One table per Parquet file. For pre-joined views see [nfhs4_views()].
+#'
+#' @param con Connection from [nfhs4_connect()].
+#' @return Character vector of table names.
+#' @export
+nfhs4_tables <- function(con) .nfhs4_partition_tbls(con)$raw
+
+
+#' List pre-joined views
+#'
+#' SQL views registered at connect time. Each joins two NFHS-4 tables on
+#' `caseid`; no data is copied. Returns `character(0)` if a source table was
+#' missing at connect.
+#'
+#' @param con Connection from [nfhs4_connect()].
+#' @return Character vector of view names.
+#' @export
+#'
+#' @examples
+#' \donttest{
+#' con <- nfhs4_connect("~/data/nfhs4")
+#' nfhs4_views(con)
+#' # [1] "mother_child"  "mother_birth"  "mother_couple"
+#' #     "hh_individual" "hh_member"
+#' }
+nfhs4_views <- function(con) .nfhs4_partition_tbls(con)$views
