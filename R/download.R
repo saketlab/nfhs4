@@ -447,7 +447,7 @@ nfhs4_download_questionnaires <- function(dest, forms = NULL, overwrite = FALSE)
   }
   out <- tibble::tibble(
     form = selected$form,
-    path = paths,
+    path = normalizePath(paths, mustWork = FALSE),
     downloaded = downloaded,
     size_mb = round(as.numeric(file.size(paths)) / 2^20, 2)
   )
