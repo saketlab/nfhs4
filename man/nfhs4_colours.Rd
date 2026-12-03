@@ -2,7 +2,7 @@
 % Please edit documentation in R/theme.R
 \name{nfhs4_colours}
 \alias{nfhs4_colours}
-\title{Colorblind-safe named colours for NFHS-4 plots}
+\title{Colorblind-safe named colors for NFHS-4 plots}
 \format{
 A named character vector.
 }
@@ -10,12 +10,16 @@ A named character vector.
 nfhs4_colours
 }
 \value{
-A named character vector of hex colour codes.
+A named character vector of hex color codes.
 }
 \description{
-From the Wong (2011) colorblind-safe palette, keyed by the demographic and
-socioeconomic categories common in NFHS-4 analyses. Pass to
-\code{ggplot2::scale_colour_manual()} or \code{scale_fill_manual()}.
+A named character vector from the Wong (2011) colorblind-safe palette.
+The names are the demographic groups and socioeconomic categories that
+occur most frequently in NFHS-4 analyses.
+}
+\details{
+Use with \code{ggplot2::scale_colour_manual(values = nfhs4_colours[...])} or
+\code{ggplot2::scale_fill_manual(values = nfhs4_colours[...])}.
 }
 \examples{
 nfhs4_colours["Urban"]

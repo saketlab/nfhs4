@@ -9,40 +9,31 @@ nfhs4_domain(con, domain, decode = FALSE)
 \arguments{
 \item{con}{Connection from \code{\link[=nfhs4_connect]{nfhs4_connect()}}.}
 
-\item{domain}{One of \code{\link[=nfhs4_domains]{nfhs4_domains()}}.}
+\item{domain}{One of \code{\link[=nfhs4_domains]{nfhs4_domains()}}. Run \code{\link[=nfhs4_domain_info]{nfhs4_domain_info()}} to browse
+domains by category.}
 
-\item{decode}{Collect and add \verb{_label} columns for factor variables. Default
-\code{FALSE}, which stays lazy so DuckDB aggregates before collecting.}
+\item{decode}{If \code{TRUE}, collects and decodes factor variables. Default
+\code{FALSE} returns a lazy \code{tbl_dbi}.}
 }
 \value{
-Lazy \code{tbl_dbi}, or an in-memory tibble with \verb{_label} columns when
-\code{decode = TRUE}. For grouped summaries keep \code{decode = FALSE} and call
-\code{\link[=nfhs4_decode]{nfhs4_decode()}} after \code{collect()}.
+Lazy \code{tbl_dbi} (\code{decode = FALSE}) or in-memory tibble with \verb{_label}
+columns (\code{decode = TRUE}).
 }
 \description{
-The key variables for a topic area. Every domain carries the survey design
-variables (\code{v005}, \code{v021}, \code{v022}), so the result goes straight into
-\code{\link[=nfhs4_svydesign]{nfhs4_svydesign()}}.
+Gives a lazy tbl with the primary variables for a topic. \code{decode = TRUE}
+collects the data and adds \verb{_label} columns for factor variables.
+\code{decode = FALSE} (default) gives a lazy \code{tbl_dbi} so DuckDB computes
+summaries before collecting.
+}
+\details{
+Weighted domains automatically include the survey design variables for their
+recode (for example \code{v005}/\code{v021}/\code{v022} for women's domains),
+ready to pass directly to \code{\link[=nfhs4_svydesign]{nfhs4_svydesign()}} after \code{dplyr::collect()}.
 }
 \examples{
-\dontrun{
-con <- nfhs4_connect("~/data/nfhs4")
-
-# Weighted anemia prevalence
-anemia <- nfhs4_domain(con, "anemia", decode = FALSE) |>
-  dplyr::filter(v457 \%in\% 1:4) |>
-  dplyr::collect() |>
-  dplyr::mutate(anemic = as.integer(v457 < 4L))
-
-design <- nfhs4_svydesign(anemia)
-survey::svymean(~anemic, design)
-
-# Stunting rate by mother's anemia status
-nfhs4_domain(con, "nutrition", decode = FALSE) |>
-  dplyr::filter(!is.na(hw5), !is.na(v457)) |>
-  dplyr::group_by(v457) |>
-  dplyr::summarise(pct_stunted = mean(as.integer(hw5 < -200L), na.rm = TRUE)) |>
-  dplyr::collect() |>
-  nfhs4_decode(con, v457, table = "individual")
-}
+\dontshow{if (!is.null(getOption("nfhs4.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs4_connect()
+nfhs4_domain(con, "education", decode = FALSE)
+nfhs4_disconnect(con)
+\dontshow{\}) # examplesIf}
 }

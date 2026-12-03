@@ -1,64 +1,60 @@
-.nfhs4_questions_cache <- new.env(parent = emptyenv())
-
+# question bank from the official IIPS NFHS-4 questionnaires
 .nfhs4_load_questions <- function() {
-  if (is.null(.nfhs4_questions_cache$data)) {
-    path <- system.file("extdata", "nfhs4_questions.csv", package = "nfhs4")
-    if (!nzchar(path) || !file.exists(path)) {
-      cli::cli_abort(c(
-        "x" = "Bundled question bank {.file nfhs4_questions.csv} not found.",
-        "i" = "Reinstall the package, or rebuild it from source."
-      ))
-    }
-    df <- utils::read.csv(path, stringsAsFactors = FALSE, colClasses = "character")
-    df$page <- as.integer(df$page)
-    df$n_options <- as.integer(df$n_options)
-    .nfhs4_questions_cache$data <- tibble::as_tibble(df)
-  }
-  .nfhs4_questions_cache$data
+  df <- .nfhs4_extdata_csv("nfhs4_questions.csv", colClasses = "character")
+  df$page <- as.integer(df$page)
+  df$n_options <- as.integer(df$n_options)
+  tibble::as_tibble(df)
 }
 
 
 #' Full questionnaire wording for NFHS-4
 #'
-#' Verbatim survey questions and response options from the NFHS-4 instruments.
-#' Stata caps variable labels at 80 characters, so the labels returned by
-#' [nfhs4_var_label()] and [nfhs4_search_vars()] are abbreviations of these.
+#' Returns the verbatim survey questions (and their response options) from the
+#' official NFHS-4 questionnaire instruments. Use them together with the
+#' recode variable labels from [nfhs4_var_label()] and [nfhs4_search_vars()].
+#' Those labels are short descriptions (Stata limits variable labels to 80
+#' characters), not the full question text.
 #'
-#' One row per question: the `form` it came from, its `question_no`, the full
-#' `question_text`, coded `response_options` (`"label=code; ..."`) and the
-#' `skip_to` target.
+#' Each row is one question: the source `questionnaire`, the questionnaire
+#' `question_no`, the full `question_text`, the coded `response_options`
+#' (`"label=code; ..."`), and the `skip_to` target.
 #'
 #' @section Mapping to recode variables:
-#' Question numbers are **not** a 1:1 key to DHS recode codes (`v106`, `b4`),
-#' and no reliable crosswalk exists. Use `search` to find the wording behind a
-#' topic, then read it alongside the variable label.
+#' Questionnaire question numbers are **not** a 1:1 key to DHS recode variable
+#' codes (for example `v106`, `b4`). There is no reliable automatic crosswalk.
+#' Use `search` to find the questions on a topic (for example
+#' `nfhs4_questions("anaemia")`, `nfhs4_questions("highest grade")`).
 #'
-#' @section Source and caveats:
-#' Parsed from the IIPS NFHS-4 (2015-16) Household, Woman's, Man's and Biomarker
-#' instruments. Every row has `question_text`; `response_options` is populated
-#' only where the form codes them (open-ended, numeric and CHECK items have none).
+#' @section Source and limits:
+#' The source is the IIPS NFHS-4 (2015-16) Household, Woman's, Man's, and Biomarker questionnaire instruments. All rows have a `question_text`.
+#' Open-ended, numeric, and CHECK/instruction items have no
+#' `response_options`.
 #'
-#' @param search Optional keyword, matched case-insensitively against question
-#'   text and response options.
-#' @param form Optional form to restrict to, e.g. `"household"` or `"woman"`.
-#'   See [nfhs4_question_forms()].
-#' @param regex Treat `search` as a regular expression instead of a fixed
-#'   substring. Default `FALSE`.
+#' @param search Optional keyword. The function compares it (not
+#'   case-sensitive) with the question text and the response options. Refer
+#'   to `regex`.
+#' @param form Optional questionnaire form, for example `"household"` or
+#'   `"woman"`. Refer to [nfhs4_question_forms()].
+#' @param regex If `FALSE` (default), `search` is fixed text. If `TRUE`,
+#'   `search` is a regular expression.
 #'
 #' @return A tibble with columns `questionnaire`, `page`, `question_no`,
 #'   `question_text`, `response_options`, `n_options`, `skip_to`.
 #' @export
 #'
 #' @examples
-#' # All questions in the woman's questionnaire
+#' # All the questions in the woman's questionnaire
 #' \donttest{
 #' nfhs4_questions(form = "woman")
 #'
-#' # Find the full wording behind a topic
+#' # Find the full wording for a topic
 #' nfhs4_questions("marriage")
 #' nfhs4_questions("source of drinking water", form = "household")
 #' }
 nfhs4_questions <- function(search = NULL, form = NULL, regex = FALSE) {
+  if (!is.null(search)) .check_scalar_string(search, "search")
+  if (!is.null(form)) .check_scalar_string(form, "form")
+
   q <- .nfhs4_load_questions()
 
   if (!is.null(form)) {
@@ -89,8 +85,8 @@ nfhs4_questions <- function(search = NULL, form = NULL, regex = FALSE) {
 
 #' Questionnaire forms available for NFHS-4
 #'
-#' @return Character vector of form names in the bundled question bank
-#'   (e.g. `"household"`, `"woman"`).
+#' @return Character vector of the questionnaire form names in the NFHS-4
+#'   question bank of the package (for example `"household"`, `"woman"`).
 #' @export
 #'
 #' @examples

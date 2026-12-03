@@ -1,41 +1,50 @@
-# nfhs4
+# nfhs4 <img src="man/figures/logo.png" align="right" height="139" alt="nfhs4 logo" />
 
 <!-- badges: start -->
+[![R-CMD-check](https://github.com/saketlab/nfhs4/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/saketlab/nfhs4/actions/workflows/R-CMD-check.yaml)
 [![pkgdown](https://img.shields.io/badge/docs-nfhs4.saketlab.org-blue)](https://nfhs4.saketlab.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Query [NFHS-4](https://rchiips.org/nfhs/nfhs4.shtml) (National Family Health Survey, Round 4) unit-level microdata from R using DuckDB and Parquet.
+nfhs4 is an R package for analysis of the unit-level data of the fourth
+[National Family Health Survey](https://dhsprogram.com/methodology/survey/survey-display-355.cfm) of India (NFHS-4, 2015-16),
+covering all 29 states, 7 union territories, and 640 districts. **All builds and analyses run
+on laptops with `<8GB RAM`**. It has full
+functional parity with `nfhs5` and reproduces official fact sheets. The
+[`bharatversh`](https://github.com/saketlab/bharatversH) package pools it with
+`nfhs1` to `nfhs5`.
 
-NFHS-4 covers 601,509 households across 36 states/UTs and 640 districts (2015-16). Raw Stata DTA files from the DHS Program are converted to Parquet with variable and value labels stored in a DuckDB metadata database. Same architecture as the nfhs5 package, with 7 tables (no fieldworker table).
+## Get the data
 
-## Installation
-
-```r
-# install.packages("remotes")
-remotes::install_github("saketlab/nfhs4")
-```
-
-## Data setup
-
-Download the NFHS-4 DTA files from [DHS Program](https://dhsprogram.com/data/dataset_admin/index.cfm) (free registration required), then build the Parquet backend once:
+The DHS Program gives NFHS-4 microdata only to registered users. Register at the
+[DHS Program](https://dhsprogram.com/data/dataset_admin/login_main.cfm) and
+request the India 2015-16 datasets. Then download and build in one step (or run
+`nfhs4_build()` if you already have the Stata DTA files):
 
 ```r
 library(nfhs4)
 
-nfhs4_build(
-  dta_root   = "~/data/NFHS4",       # folder containing Births/, Children/, etc.
-  output_dir = "~/data/nfhs4"
-)
+# One-time guided DHS login setup inside R (no terminal needed; shared by nfhs1..nfhs5)
+setup_dhsrc()
+
+# One-step download (via DHS login) + build to Parquet and labels.duckdb
+nfhs4_setup("~/data/nfhs4_dta", "~/data/nfhs4")
+
+# Or build from Stata DTA files already on disk:
+nfhs4_build(dta_root = "~/data/NFHS4", output_dir = "~/data/nfhs4")
+
+# Inspect what is built
+nfhs4_status("~/data/nfhs4")
+
+# Download the official public NFHS-4 questionnaire PDFs and India Fact Sheet (no DHS login needed)
+nfhs4_download_questionnaires("~/docs/nfhs4")
+nfhs4_download_factsheet("~/docs/nfhs4")
 ```
 
-This writes one Parquet file per table plus `labels.duckdb` to `output_dir`. Set the default data directory so callers can omit it:
+All five packages (`nfhs1` through `nfhs5`) share one DHS login file by
+default, so you only enter your DHS credentials once.
 
-```r
-options(nfhs4.data_dir = "~/data/nfhs4")
-```
-
-## Quick start
+## Quickstart
 
 ```r
 library(nfhs4)
@@ -43,85 +52,53 @@ library(dplyr)
 
 con <- nfhs4_connect("~/data/nfhs4")
 
-# What tables are available?
-nfhs4_tables(con)
+# Browse categorized research domains and harmonized fact sheet indicators
+nfhs4_domain_info()
+nfhs4_factsheet_indicators()
 
-# Pull the individual recode as a lazy tbl
-nfhs4_table(con, "individual")
+# Survey-weighted education estimate by state
+options(survey.lonely.psu = "adjust")
+edu <- nfhs4_domain(con, "education") |>
+  collect() |>
+  mutate(secondary_plus = as.integer(v106 >= 2))
 
-# Search variables across all tables
-nfhs4_find(con, "anemia")
+design <- nfhs4_svydesign(edu)
+by_state <- nfhs4_svyby(design, ~secondary_plus, ~v024) |>
+  nfhs4_decode(con, v024, table = "individual")
 
-# Fuzzy search (handles typos)
-nfhs4_find(con, "anemea", fuzzy = TRUE)
+nfhs4_plot_ranked_bar(by_state, secondary_plus) + scale_y_percent()
+nfhs4_plot_map(by_state, secondary_plus, name = "% secondary+")
 
-# Use a curated analytical domain
-nfhs4_domain(con, "nutrition") # lazy; aggregate before collect()
-
-# Group by state or district
-nfhs4_domain(con, "nutrition", decode = FALSE) |>
-  nfhs4_by_state() |>
-  summarise(pct_stunted = mean(hw5 < -200L, na.rm = TRUE) * 100, n = n()) |>
-  collect()
-
-# Browse the full codebook
-nfhs4_codebook(con)
+# Search variables and verbatim questionnaire wording
+nfhs4_find(con, "education")
+nfhs4_questions("drinking water")
 
 nfhs4_disconnect(con)
 ```
 
-## Core concepts
+## Cross-round analysis (NFHS-1 to NFHS-5)
 
-Tables are the 7 NFHS-4 recodes (individual, births, children, couples, household, household_member, men). Each is a Parquet file registered as a DuckDB view, so queries run lazily until you call `collect()`.
-
-Pre-joined views combine commonly analysed tables. Five are registered at connect time:
-
-| View | Tables joined |
-|---|---|
-| `mother_child` | individual + children |
-| `mother_birth` | individual + births |
-| `mother_couple` | individual + couples |
-| `hh_individual` | household + individual |
-| `hh_member` | household + household_member |
-
-**Domains** are curated variable sets within a view. Call `nfhs4_domains()` to list them, then `nfhs4_domain(con, "nutrition")` to get a lazy, ready-to-query tbl.
-
-## Memory
-
-Queries run in well under 2GB. `nfhs4_connect()` caps DuckDB with
-`memory_limit = "1GB"`, gives it a `temp_directory` to spill to, and bounds
-`threads`. Filters, joins, `nfhs4_domain()` and every grouped summary therefore
-run in a few hundred MB regardless of table size: scanning every table and
-every pre-joined view peaks at ~530 MB on the full data.
-
-`nfhs4_build()` sizes each chunk it reads by *cells* rather than rows
-(`chunk_bytes`), because the recodes vary enormously in width, and writes
-Parquet through **Arrow rather than DuckDB**. DuckDB's Parquet writer allocates
-per-column state outside its buffer manager, so on a wide recode it overruns
-`memory_limit` no matter how the row group is sized — on NFHS-3's
-4347-column recode that COPY peaked at 2.0–2.4GB versus ~0.8GB for Arrow.
-
-Measured build peak: **~2.1 GB**, 33 min (full 7-table build). The 5265-column
-`household` and 4796-column `individual` recodes are what dominate both.
-
-Smaller row groups are the cost of the bounded writer: on this round's widest
-recodes the Parquet output grows (roughly 165/203 MB -> 251/285 MB) because each row
-group compresses independently. Raise `chunk_bytes` to trade memory back for
-file size.
-
-`chunk_bytes` (default `300e6`) is the knob: lower it for less memory and a
-larger output file, raise it for the reverse. On the widest recode here
-(`household`, 5265 columns) `100e6` roughly halves peak memory while roughly
-doubling the file.
-
-The one thing no setting can bound is a result you pull into R. `collect()`
-materialises into R's heap, and `household` is 601,509 x 5265 — 3,166,944,885 cells, so
-collecting it in full needs several GB. Aggregate in DuckDB, or `select()`
-the columns you need first:
+The [`bharatversh`](https://github.com/saketlab/bharatversH) package pools and
+compares `nfhs1` to `nfhs5`, and maps NFHS indicators to LASI Wave 1. Each round
+package gives it the same harmonized rows with `nfhs4_harmonize()`:
 
 ```r
-nfhs4_table(con, "household") |> collect()                 # several GB
-nfhs4_table(con, "household") |> nfhs4_by_state() |>
-  dplyr::summarise(n = dplyr::n()) |> collect()     # a few hundred MB
+cons <- bharatversh::bharatversh_nfhs_connect(base_dir = "~/data")
+pooled <- bharatversh::bharatversh_nfhs_pool(cons, "nutrition", era = "nfhs1")
+nfhs4_svyby(nfhs4_svydesign(pooled), ~stunted, ~round)
+bharatversh::bharatversh_nfhs_disconnect(cons)
 ```
 
+## Memory (<8GB RAM)
+
+Every operation in `nfhs4` runs on a laptop with **`<8GB RAM`**:
+
+- **Queries (`nfhs4_connect()`)**: Run lazily in DuckDB with a default
+  `memory_limit = "1GB"` and automatic disk spilling (`temp_directory`), so
+  fact sheets, summaries, and joins never pull millions of rows into R RAM.
+- **Builds (`nfhs4_build()`)**: Stream wide Stata `.DTA` files in bounded
+  chunks (`chunk_bytes = 1e9`, `max_memory = "6GB"` guard), thus the peak
+  memory stays below 8GB.
+
+Read `vignette("getting-started")`, `vignette("data-preparation")`, and
+`vignette("reproducing-factsheets")` for step-by-step guides.

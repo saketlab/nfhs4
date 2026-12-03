@@ -2,21 +2,30 @@
 % Please edit documentation in R/theme.R
 \name{scale_fill_nfhs4}
 \alias{scale_fill_nfhs4}
-\title{Discrete fill scale using the NFHS-4 qualitative palette}
+\title{Discrete fill scale with the NFHS-4 qualitative palette}
 \usage{
 scale_fill_nfhs4(palette = "qualitative", ...)
 }
 \arguments{
-\item{palette}{Name from \link{nfhs4_palettes} or a character vector of colours.
+\item{palette}{Name from \link{nfhs4_palettes} or a character vector of colors.
 Default \code{"qualitative"}.}
 
-\item{...}{Passed to \code{\link[ggplot2:scale_fill_manual]{ggplot2::scale_fill_manual()}}.}
+\item{...}{Goes to \code{\link[ggplot2:scale_fill_manual]{ggplot2::scale_fill_manual()}}.}
 }
 \value{
 A ggplot2 scale.
 }
 \description{
-Discrete fill scale using the NFHS-4 qualitative palette
+Applies the Okabe-Ito colorblind-safe palette to discrete fill aesthetics.
+\code{palette} can be a name in \link{nfhs4_palettes} or a raw character vector of
+hex colors.
+}
+\examples{
+library(ggplot2)
+df <- data.frame(x = c("a", "b", "c"), y = c(3, 5, 2), group = c("a", "b", "c"))
+ggplot(df, aes(x, y, fill = group)) +
+  geom_col() +
+  scale_fill_nfhs4()
 }
 \seealso{
 \code{\link[=scale_colour_nfhs4]{scale_colour_nfhs4()}}, \code{\link[=scale_fill_nfhs4_c]{scale_fill_nfhs4_c()}}, \link{nfhs4_palettes}

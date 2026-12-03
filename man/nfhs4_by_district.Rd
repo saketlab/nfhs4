@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{nfhs4_by_district}
 \alias{nfhs4_by_district}
-\title{Group a tbl by district (within state)}
+\title{Group a tbl by district (in state)}
 \usage{
 nfhs4_by_district(tbl)
 }
@@ -10,30 +10,27 @@ nfhs4_by_district(tbl)
 \item{tbl}{A lazy \code{tbl_dbi} or collected data frame.}
 }
 \value{
-The same tbl with \code{v024} and \code{sdistri} added to the grouping.
+The same tbl, also grouped by \code{v024} and \code{sdistri}.
 }
 \description{
-Adds \code{v024} and \code{sdistri} to the grouping. \code{sdistri} values are district
-codes in NFHS-4 (note: NFHS-5 uses \code{sdist}).
+Adds \code{v024} and \code{sdistri} to the group variables. The \code{sdistri} codes are
+unique across India (the same as \code{REGCODE} in the bharatviz GeoJSON).
+\code{v024} keeps the state code in the summaries.
 }
 \details{
-After \code{collect()}, decode both:
+After \code{collect()}, decode the two columns:
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{|> nfhs4_decode(con, v024,    table = "individual")
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{|> nfhs4_decode(con, v024,  table = "individual")
 |> nfhs4_decode(con, sdistri, table = "individual")
 }\if{html}{\out{</div>}}
 }
 \examples{
-\dontrun{
-con <- nfhs4_connect("~/data/nfhs4")
+\dontshow{if (!is.null(getOption("nfhs4.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs4_connect()
 nfhs4_domain(con, "education", decode = FALSE) |>
   nfhs4_by_district() |>
-  dplyr::summarise(
-    mean_schooling = mean(v133, na.rm = TRUE),
-    n = dplyr::n()
-  ) |>
-  dplyr::collect() |>
-  nfhs4_decode(con, v024, table = "individual") |>
-  nfhs4_decode(con, sdistri, table = "individual")
-}
+  dplyr::summarise(mean_schooling = mean(v133, na.rm = TRUE), n = dplyr::n()) |>
+  dplyr::collect()
+nfhs4_disconnect(con)
+\dontshow{\}) # examplesIf}
 }

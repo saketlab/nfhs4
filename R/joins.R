@@ -44,7 +44,7 @@ NFHS4_JOINS <- list(
 NFHS4_VIEW_NAMES <- names(NFHS4_JOINS)
 
 
-.register_views <- function(con) {
+register_views <- function(con) {
   available <- DBI::dbListTables(con)
   for (view_name in names(NFHS4_JOINS)) {
     spec <- NFHS4_JOINS[[view_name]]
@@ -58,7 +58,7 @@ NFHS4_VIEW_NAMES <- names(NFHS4_JOINS)
         )
       ),
       error = function(e) {
-        cli::cli_warn("Could not register view {.val {view_name}}: {e$message}")
+        cli::cli_warn("Cannot register view {.val {view_name}}: {e$message}")
       }
     )
   }

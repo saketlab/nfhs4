@@ -9,34 +9,35 @@ nfhs4_birth_sequences(con, by = NULL, max_parity = 8L)
 \arguments{
 \item{con}{Connection from \code{\link[=nfhs4_connect]{nfhs4_connect()}}.}
 
-\item{by}{\code{NULL} (national), \code{"state"}, or \code{"district"}. Use
-\code{\link[=nfhs4_decode]{nfhs4_decode()}} afterwards to add label columns.}
+\item{by}{\code{NULL} (national), \code{"state"}, or \code{"district"}. To add label
+columns, use \code{\link[=nfhs4_decode]{nfhs4_decode()}} after the call.}
 
-\item{max_parity}{Drop longer sequences. Default \code{8}; \code{Inf} keeps all.}
+\item{max_parity}{Remove sequences that are longer than this value. Default
+\code{8}. Set to \code{Inf} to keep all sequences.}
 }
 \value{
-Tibble with columns \code{parity}, \code{sequence}, \code{n} (plus \code{v024}/\code{sdistri}
-when \code{by} is set). Sorted by parity, then descending count.
+Tibble with columns \code{parity}, \code{sequence}, \code{n}, \code{total} (mothers at
+that parity), and \code{pct} (\code{n / total}, 0 to 100). If you set \code{by}, it also
+has \code{v024} (and \code{sdistri} for districts), and \code{total} and \code{pct} are for each
+area. The rows are in order of parity, then of count (largest first).
 }
 \description{
-Collapses each mother's birth history, ordered by \code{bord}, into a string of
-\code{"M"}/\code{"F"} (so \code{"MMF"} is two boys then a girl), then counts those strings
-within parity groups.
+Reads the birth history of each mother, sorts it by \code{bord} (birth order),
+and makes one gender string for each mother: \code{"M"} for male, \code{"F"} for
+female. \code{"MMF"} is two boys and then a girl. Counts the sequences in each
+parity group. You can also count by state or district.
 }
 \examples{
-\dontrun{
-con <- nfhs4_connect("~/data/nfhs4")
-
-# National gender sequences - all parities
-nfhs4_birth_sequences(con)
-
-# Parity-2 only: MM vs MF vs FM vs FF
+\dontshow{if (!is.null(getOption("nfhs4.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs4_connect()
+# Parity 2 only: MM, MF, FM, and FF
 nfhs4_birth_sequences(con) |>
   dplyr::filter(parity == 2)
 
-# State breakdown for parity 1 and 2
+# Results for each state for parity 1 and 2
 nfhs4_birth_sequences(con, by = "state") |>
   dplyr::filter(parity <= 2) |>
   nfhs4_decode(con, v024, table = "individual")
-}
+nfhs4_disconnect(con)
+\dontshow{\}) # examplesIf}
 }

@@ -16,33 +16,38 @@ nfhs4_find(
 \arguments{
 \item{con}{Connection from \code{\link[=nfhs4_connect]{nfhs4_connect()}}.}
 
-\item{keyword}{Case-insensitive string to search.}
+\item{keyword}{String to find (not case-sensitive).}
 
-\item{table}{Table name to restrict the search.}
+\item{table}{Table name to limit the search.}
 
-\item{fuzzy}{Match by Jaro-Winkler similarity instead of substring, so
-\code{"anemea"} still finds \code{"anemia level"}. Adds a \code{similarity} column and
-sorts by it.}
+\item{fuzzy}{If \code{TRUE}, uses the Jaro-Winkler similarity, not a substring
+match. The results have a \code{similarity} column, sorted from high to low.}
 
-\item{fuzzy_threshold}{Minimum similarity to return (0-1). Default \code{0.75}.}
+\item{fuzzy_threshold}{Minimum Jaro-Winkler score to return (0-1). Default
+\code{0.75}. A higher value gives fewer results. A lower value gives more.}
 
-\item{include_empty}{Include DHS recode slots India did not field
-(labels beginning \verb{na - }, which are 100\% missing). Default \code{FALSE}.}
+\item{include_empty}{Include the DHS recode slots that India did not field
+(labels that start with \verb{na - }, which are 100\% missing). Default \code{FALSE}.}
 }
 \value{
 Tibble with columns \code{variable}, \code{table}, \code{variable_label},
-\code{join_hint} (plus \code{similarity} when \code{fuzzy = TRUE}).
+\code{join_hint} (and \code{similarity} if \code{fuzzy = TRUE}).
 }
 \description{
-Searches variable labels and names, reporting each hit's table and the
-pre-joined view that covers it (\code{join_hint}). Prints a domain tip when the
-keyword matches a known topic.
+Finds the keyword in variable labels and names. Returns the table and the
+label of each variable, and the pre-joined view that contains it
+(\code{join_hint}). If the keyword agrees with a known domain, it also shows a tip.
+}
+\details{
+Set \code{fuzzy = TRUE} to find spellings that are almost the same, with the
+Jaro-Winkler similarity in DuckDB. Use it for typos or partial words:
+\code{"anemea"} also finds \code{"anemia level"}.
 }
 \examples{
-\dontrun{
-con <- nfhs4_connect("~/data/nfhs4")
+\dontshow{if (!is.null(getOption("nfhs4.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs4_connect()
 nfhs4_find(con, "anemia")
-nfhs4_find(con, "anemea", fuzzy = TRUE) # typo still works
-nfhs4_find(con, "stuntng", fuzzy = TRUE)
-}
+nfhs4_find(con, "anemea", fuzzy = TRUE) # also works with a typo
+nfhs4_disconnect(con)
+\dontshow{\}) # examplesIf}
 }

@@ -7,8 +7,8 @@
 nfhs4_question_forms()
 }
 \value{
-Character vector of form names in the bundled question bank
-(e.g. \code{"household"}, \code{"woman"}).
+Character vector of the questionnaire form names in the NFHS-4
+question bank of the package (for example \code{"household"}, \code{"woman"}).
 }
 \description{
 Questionnaire forms available for NFHS-4

@@ -27,6 +27,7 @@ test_that("nfhs4_val_labels returns a tibble with expected columns", {
     )
   )
 
+  # No "labels." prefix here: the schema join needs real data to test.
   res <- DBI::dbGetQuery(
     con,
     "SELECT value, label FROM meta_value_labels WHERE variable = 'v025' ORDER BY value"

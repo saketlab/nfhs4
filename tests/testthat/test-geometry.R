@@ -1,0 +1,10 @@
+test_that("nfhs4_by_state, nfhs4_by_district, and nfhs4_attach_geometry validate keys", {
+  df <- dplyr::tibble(v024 = 2L, sdistri = 101L, v025 = 1L)
+  expect_equal(dplyr::group_vars(nfhs4_by_state(df)), "v024")
+  expect_setequal(dplyr::group_vars(nfhs4_by_district(df)), c("v024", "sdistri"))
+  skip_if_not_installed("sf")
+  dir <- withr::local_tempdir()
+  expect_error(nfhs4_attach_geometry(data.frame(x = 1), level = "state", data_dir = dir), "v024")
+  expect_error(nfhs4_attach_geometry(data.frame(v024 = 2), level = "district", data_dir = dir), "sdistri")
+  expect_error(nfhs4_attach_geometry(data.frame(sdistri = 101), level = "district", data_dir = dir), "GeoJSON not found")
+})

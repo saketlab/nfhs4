@@ -7,49 +7,53 @@
 nfhs4_questions(search = NULL, form = NULL, regex = FALSE)
 }
 \arguments{
-\item{search}{Optional keyword, matched case-insensitively against question
-text and response options.}
+\item{search}{Optional keyword. The function compares it (not
+case-sensitive) with the question text and the response options. Refer
+to \code{regex}.}
 
-\item{form}{Optional form to restrict to, e.g. \code{"household"} or \code{"woman"}.
-See \code{\link[=nfhs4_question_forms]{nfhs4_question_forms()}}.}
+\item{form}{Optional questionnaire form, for example \code{"household"} or
+\code{"woman"}. Refer to \code{\link[=nfhs4_question_forms]{nfhs4_question_forms()}}.}
 
-\item{regex}{Treat \code{search} as a regular expression instead of a fixed
-substring. Default \code{FALSE}.}
+\item{regex}{If \code{FALSE} (default), \code{search} is fixed text. If \code{TRUE},
+\code{search} is a regular expression.}
 }
 \value{
 A tibble with columns \code{questionnaire}, \code{page}, \code{question_no},
 \code{question_text}, \code{response_options}, \code{n_options}, \code{skip_to}.
 }
 \description{
-Verbatim survey questions and response options from the NFHS-4 instruments.
-Stata caps variable labels at 80 characters, so the labels returned by
-\code{\link[=nfhs4_var_label]{nfhs4_var_label()}} and \code{\link[=nfhs4_search_vars]{nfhs4_search_vars()}} are abbreviations of these.
+Returns the verbatim survey questions (and their response options) from the
+official NFHS-4 questionnaire instruments. Use them together with the
+recode variable labels from \code{\link[=nfhs4_var_label]{nfhs4_var_label()}} and \code{\link[=nfhs4_search_vars]{nfhs4_search_vars()}}.
+Those labels are short descriptions (Stata limits variable labels to 80
+characters), not the full question text.
 }
 \details{
-One row per question: the \code{form} it came from, its \code{question_no}, the full
-\code{question_text}, coded \code{response_options} (\code{"label=code; ..."}) and the
-\code{skip_to} target.
+Each row is one question: the source \code{questionnaire}, the questionnaire
+\code{question_no}, the full \code{question_text}, the coded \code{response_options}
+(\code{"label=code; ..."}), and the \code{skip_to} target.
 }
 \section{Mapping to recode variables}{
 
-Question numbers are \strong{not} a 1:1 key to DHS recode codes (\code{v106}, \code{b4}),
-and no reliable crosswalk exists. Use \code{search} to find the wording behind a
-topic, then read it alongside the variable label.
+Questionnaire question numbers are \strong{not} a 1:1 key to DHS recode variable
+codes (for example \code{v106}, \code{b4}). There is no reliable automatic crosswalk.
+Use \code{search} to find the questions on a topic (for example
+\code{nfhs4_questions("anaemia")}, \code{nfhs4_questions("highest grade")}).
 }
 
-\section{Source and caveats}{
+\section{Source and limits}{
 
-Parsed from the IIPS NFHS-4 (2015-16) Household, Woman's, Man's and Biomarker
-instruments. Every row has \code{question_text}; \code{response_options} is populated
-only where the form codes them (open-ended, numeric and CHECK items have none).
+The source is the IIPS NFHS-4 (2015-16) Household, Woman's, Man's, and Biomarker questionnaire instruments. All rows have a \code{question_text}.
+Open-ended, numeric, and CHECK/instruction items have no
+\code{response_options}.
 }
 
 \examples{
-# All questions in the woman's questionnaire
+# All the questions in the woman's questionnaire
 \donttest{
 nfhs4_questions(form = "woman")
 
-# Find the full wording behind a topic
+# Find the full wording for a topic
 nfhs4_questions("marriage")
 nfhs4_questions("source of drinking water", form = "household")
 }

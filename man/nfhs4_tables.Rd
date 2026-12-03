@@ -13,5 +13,12 @@ nfhs4_tables(con)
 Character vector of table names.
 }
 \description{
-One table per Parquet file. For pre-joined views see \code{\link[=nfhs4_views]{nfhs4_views()}}.
+One table for each Parquet file. For pre-joined views, refer to \code{\link[=nfhs4_views]{nfhs4_views()}}.
+}
+\examples{
+\dontshow{if (!is.null(getOption("nfhs4.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs4_connect()
+nfhs4_tables(con)
+nfhs4_disconnect(con)
+\dontshow{\}) # examplesIf}
 }

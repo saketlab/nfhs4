@@ -1,161 +1,254 @@
-.DOMAIN_BASE_VARS <- c(
-  "caseid", "v024", "sdistri", "v025", "v190",
-  "v005", "v021", "v022"
-)
-.DOMAIN_BASE_DECODE <- c("v024", "sdistri", "v025", "v190")
-
 NFHS4_DOMAINS <- list(
   nutrition = list(
     view = "mother_child",
     decode_table = "individual",
-    vars = c(
-      .DOMAIN_BASE_VARS,
-      "v457", # mother anemia level
-      "v445", # mother BMI (x100)
-      "hw5", "hw8", "hw11", # stunting, underweight, wasting (SD x100)
-      "hw70", "hw71", "hw72"
-    ),
-    decode_vars = c(.DOMAIN_BASE_DECODE, "v457")
+    design = "individual",
+    category = "Health & nutrition",
+    description = "Child stunting, wasting and underweight z-scores with maternal nutrition variables.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "v457", "v445", "hw5", "hw8", "hw11", "hw70", "hw71", "hw72"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "v457")
   ),
   anemia = list(
     view = "individual",
     decode_table = "individual",
-    vars = c(
-      .DOMAIN_BASE_VARS,
-      "v191", # continuous wealth factor score
-      "v457", "v458" # anemia level + referral
-    ),
-    decode_vars = c(.DOMAIN_BASE_DECODE, "v457")
+    design = "individual",
+    category = "Health & nutrition",
+    description = "Women's hemoglobin-based anemia level, referral status and wealth.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "v191", "v457", "v458"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "v457")
   ),
   reproductive_health = list(
     view = "individual",
     decode_table = "individual",
-    vars = c(
-      .DOMAIN_BASE_VARS,
-      "v012", # current age
-      "v201", # children ever born
-      "v312", # current contraceptive method
-      "v302", # ever used contraception
-      "v228", # had terminated pregnancy
-      "v213", # currently pregnant
-      "v626a" # unmet need for contraception (definition 3)
-    ),
-    decode_vars = c(.DOMAIN_BASE_DECODE, "v312")
+    design = "individual",
+    category = "Demography & fertility",
+    description = "Contraceptive use, unmet need for family planning (v626a), parity and pregnancy status.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "v012", "v201", "v312", "v313", "v302", "v213", "v626a", "v228"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "v312")
   ),
   education = list(
     view = "individual",
     decode_table = "individual",
-    vars = c(
-      .DOMAIN_BASE_VARS,
-      "v106", "v107", # education level + highest year
-      "v133" # education in single years
-    ),
-    decode_vars = c(.DOMAIN_BASE_DECODE, "v106")
+    design = "individual",
+    category = "Socioeconomic & education",
+    description = "Women's educational attainment level, highest year and single years of schooling.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "v106", "v107", "v133"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "v106")
   ),
   wealth = list(
     view = "individual",
     decode_table = "individual",
-    vars = c(
-      .DOMAIN_BASE_VARS,
-      "v191" # wealth factor score (v190 already in base)
-    ),
-    decode_vars = .DOMAIN_BASE_DECODE
+    design = "individual",
+    category = "Socioeconomic & education",
+    description = "Household wealth quintile and continuous wealth factor score for women.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "v191"),
+    decode_vars = c("v024", "sdistri", "v025", "v190")
   ),
   marriage = list(
     view = "individual",
     decode_table = "individual",
-    vars = c(
-      .DOMAIN_BASE_VARS,
-      "v501", # marital status
-      "v511", # age at first cohabitation (years)
-      "v508", # date of first cohabitation (CMC)
-      "v011", # woman's date of birth (CMC)
-      "v012" # current age
-    ),
-    decode_vars = c(.DOMAIN_BASE_DECODE, "v501")
+    design = "individual",
+    category = "Demography & fertility",
+    description = "Marital status, age at first cohabitation and union timing.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "v501", "v511", "v508", "v011", "v012"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "v501")
   ),
   births = list(
     view = "births",
     decode_table = "births",
-    vars = c(
-      .DOMAIN_BASE_VARS,
-      "bord", # birth order (chronological, 1=first born)
-      "b4", # sex of child (1=male, 2=female)
-      "b3", # date of birth (CMC)
-      "b5", # child is alive (1=yes, 0=no)
-      "b7" # age at death in months
-    ),
-    decode_vars = c(.DOMAIN_BASE_DECODE, "b4", "b5")
+    design = "individual",
+    category = "Demography & fertility",
+    description = "Full birth history records: birth order, sex, date of birth, survival and age at death.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "bord", "b4", "b3", "b5", "b7"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "b4", "b5")
+  ),
+  household = list(
+    view = "household",
+    decode_table = "household",
+    design = "household",
+    category = "Household & living conditions",
+    description = "Electricity, drinking water, sanitation, cooking fuel and household wealth.",
+    vars = c("hhid", "hv024", "shdistri", "hv025", "hv270", "hv271", "hv201", "hv205", "hv206", "hv225", "hv226"),
+    decode_vars = c("hv024", "shdistri", "hv025", "hv270", "hv201", "hv205", "hv206", "hv226")
+  ),
+  maternal_health = list(
+    view = "children",
+    decode_table = "children",
+    design = "individual",
+    category = "Maternal & child health",
+    description = "Antenatal care visits, institutional delivery, C-section and birth weight.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "m2a", "m2b", "m14", "m15", "m17", "m18", "m19", "m45"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "m15", "m17")
+  ),
+  child_health = list(
+    view = "children",
+    decode_table = "children",
+    design = "individual",
+    category = "Maternal & child health",
+    description = "Childhood vaccinations (BCG, DPT, measles), diarrhoea, fever and ARI symptoms.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "b4", "b5", "h2", "h3", "h5", "h7", "h9", "h11", "h22", "h31"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "b4", "b5", "h11", "h22")
+  ),
+  empowerment = list(
+    view = "individual",
+    decode_table = "individual",
+    design = "individual",
+    category = "Gender & empowerment",
+    description = "Women's employment, household decision-making and attitudes toward violence.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "v714", "v731", "v743a", "v743b", "v743d", "v744a", "v744b", "v744c", "v744d", "v744e"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "v714", "v743a")
+  ),
+  domestic_violence = list(
+    view = "individual",
+    decode_table = "individual",
+    design = "individual",
+    weight = "d005",
+    category = "Gender & empowerment",
+    description = "Domestic violence module (use weight = 'd005' in nfhs4_svydesign()).",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "v044", "d104", "d106", "d107", "d108"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "v044", "d104", "d106", "d107", "d108")
+  ),
+  ncd = list(
+    view = "individual",
+    decode_table = "individual",
+    design = "individual",
+    category = "Non-communicable diseases",
+    description = "Women's BMI, tobacco use and health insurance coverage.",
+    vars = c("caseid", "v024", "sdistri", "v025", "v190", "v012", "v445", "v463z", "v481"),
+    decode_vars = c("v024", "sdistri", "v025", "v190", "v463z", "v481")
+  ),
+  men = list(
+    view = "men",
+    decode_table = "men",
+    design = "men",
+    category = "Men's health & demography",
+    description = "Men's education, marriage, employment, tobacco use and health insurance.",
+    vars = c("mcaseid", "mv024", "smdistri", "mv025", "mv190", "mv012", "mv106", "mv133", "mv501", "mv511", "mv714", "mv463z", "mv481"),
+    decode_vars = c("mv024", "smdistri", "mv025", "mv190", "mv106", "mv501", "mv714")
   )
 )
 
 
+# recode design with the domain weight override
+.nfhs4_spec_design <- function(spec) {
+  d <- .NFHS4_DESIGN[[spec$design]]
+  if (!is.null(spec$weight)) d[["weight"]] <- spec$weight
+  d
+}
+
+
+# recode weight, PSU and strata, plus a domain weight override
+.nfhs4_domain_design_cols <- function(spec) {
+  unique(c(unname(.NFHS4_DESIGN[[spec$design]][c("weight", "psu", "strata")]), spec$weight))
+}
+
+
 #' List available research domains
 #'
-#' @return Character vector of domain names.
+#' @param details If `TRUE`, return a metadata tibble with category,
+#'   description, backing view, recode design and variable count (same as
+#'   [nfhs4_domain_info()]). Default `FALSE` returns a character vector of
+#'   domain names.
+#' @return Character vector of domain names, or a tibble when `details = TRUE`.
+#' @seealso [nfhs4_domain_info()], [nfhs4_domain()]
 #' @export
 #'
 #' @examples
 #' nfhs4_domains()
-nfhs4_domains <- function() {
+#' nfhs4_domains(details = TRUE)
+nfhs4_domains <- function(details = FALSE) {
+  if (isTRUE(details)) {
+    return(nfhs4_domain_info())
+  }
   names(NFHS4_DOMAINS)
+}
+
+
+#' Describe all research domains and their survey recodes
+#'
+#' Returns a structured catalog of all ready-made domains in `nfhs4`, grouped
+#' by topic category, with the backing table/view, survey recode design,
+#' recommended weight column, and number of variables.
+#'
+#' @return Tibble with columns `domain`, `category`, `description`, `view`,
+#'   `recode`, `weight`, `n_vars`.
+#' @seealso [nfhs4_domains()], [nfhs4_domain()]
+#' @export
+#'
+#' @examples
+#' nfhs4_domain_info()
+nfhs4_domain_info <- function() {
+  nms <- names(NFHS4_DOMAINS)
+  tibble::tibble(
+    domain = nms,
+    category = unname(vapply(NFHS4_DOMAINS, function(x) x$category %||% "Other", character(1))),
+    description = unname(vapply(NFHS4_DOMAINS, function(x) x$description %||% "", character(1))),
+    view = unname(vapply(NFHS4_DOMAINS, `[[`, character(1), "view")),
+    recode = unname(vapply(NFHS4_DOMAINS, `[[`, character(1), "design")),
+    weight = unname(vapply(NFHS4_DOMAINS, function(x) .nfhs4_spec_design(x)[["weight"]], character(1))),
+    n_vars = unname(vapply(NFHS4_DOMAINS, function(x) length(x$vars), integer(1)))
+  )
+}
+
+
+.check_domain <- function(domain, hint = "Available: {.val {nfhs4_domains()}}") {
+  .check_scalar_string(domain, "domain")
+  if (!domain %in% names(NFHS4_DOMAINS)) {
+    cli::cli_abort(c("x" = "Unknown domain {.val {domain}}.", "i" = hint), call = rlang::caller_env())
+  }
 }
 
 
 #' Get a pre-selected variable set for a research domain
 #'
-#' The key variables for a topic area. Every domain carries the survey design
-#' variables (`v005`, `v021`, `v022`), so the result goes straight into
-#' [nfhs4_svydesign()].
+#' Gives a lazy tbl with the primary variables for a topic. `decode = TRUE`
+#' collects the data and adds `_label` columns for factor variables.
+#' `decode = FALSE` (default) gives a lazy `tbl_dbi` so DuckDB computes
+#' summaries before collecting.
+#'
+#' Weighted domains automatically include the survey design variables for their
+#' recode (for example `v005`/`v021`/`v022` for women's domains),
+#' ready to pass directly to [nfhs4_svydesign()] after `dplyr::collect()`.
 #'
 #' @param con Connection from [nfhs4_connect()].
-#' @param domain One of [nfhs4_domains()].
-#' @param decode Collect and add `_label` columns for factor variables. Default
-#'   `FALSE`, which stays lazy so DuckDB aggregates before collecting.
+#' @param domain One of [nfhs4_domains()]. Run [nfhs4_domain_info()] to browse
+#'   domains by category.
+#' @param decode If `TRUE`, collects and decodes factor variables. Default
+#'   `FALSE` returns a lazy `tbl_dbi`.
 #'
-#' @return Lazy `tbl_dbi`, or an in-memory tibble with `_label` columns when
-#'   `decode = TRUE`. For grouped summaries keep `decode = FALSE` and call
-#'   [nfhs4_decode()] after `collect()`.
-#'
+#' @return Lazy `tbl_dbi` (`decode = FALSE`) or in-memory tibble with `_label`
+#'   columns (`decode = TRUE`).
 #' @export
 #'
-#' @examples
-#' \dontrun{
-#' con <- nfhs4_connect("~/data/nfhs4")
-#'
-#' # Weighted anemia prevalence
-#' anemia <- nfhs4_domain(con, "anemia", decode = FALSE) |>
-#'   dplyr::filter(v457 %in% 1:4) |>
-#'   dplyr::collect() |>
-#'   dplyr::mutate(anemic = as.integer(v457 < 4L))
-#'
-#' design <- nfhs4_svydesign(anemia)
-#' survey::svymean(~anemic, design)
-#'
-#' # Stunting rate by mother's anemia status
-#' nfhs4_domain(con, "nutrition", decode = FALSE) |>
-#'   dplyr::filter(!is.na(hw5), !is.na(v457)) |>
-#'   dplyr::group_by(v457) |>
-#'   dplyr::summarise(pct_stunted = mean(as.integer(hw5 < -200L), na.rm = TRUE)) |>
-#'   dplyr::collect() |>
-#'   nfhs4_decode(con, v457, table = "individual")
-#' }
+#' @examplesIf !is.null(getOption("nfhs4.data_dir"))
+#' con <- nfhs4_connect()
+#' nfhs4_domain(con, "education", decode = FALSE)
+#' nfhs4_disconnect(con)
 nfhs4_domain <- function(con, domain, decode = FALSE) {
-  if (!domain %in% names(NFHS4_DOMAINS)) {
+  .check_domain(domain)
+  .nfhs4_check_con(con, require_labels = isTRUE(decode))
+
+  spec <- NFHS4_DOMAINS[[domain]]
+  avail <- .nfhs4_fields(con, spec$view)
+  lazy <- .nfhs4_tbl(con, spec$view)
+  dcols <- .nfhs4_domain_design_cols(spec)
+  vars <- unique(c(spec$vars, dcols))
+  sel_vars <- vars[vars %in% avail]
+  missing <- vars[!vars %in% avail]
+
+  # the domain weight is required too: d005 must not fall back to v005
+  required <- unique(c(dcols, spec$decode_vars))
+  missing_required <- intersect(missing, required)
+  if (length(missing_required) > 0) {
     cli::cli_abort(c(
-      "x" = "Unknown domain {.val {domain}}.",
-      "i" = "Available: {.val {nfhs4_domains()}}"
+      "x" = "Domain {.val {domain}}: required column{?s} not in view {.val {spec$view}}: {.val {missing_required}}",
+      "i" = "Survey design columns and decode targets must be present. Build the data again or use a different view."
     ))
   }
 
-  spec <- NFHS4_DOMAINS[[domain]]
-  lazy <- dplyr::tbl(con, spec$view)
-  avail <- colnames(lazy)
-  sel_vars <- spec$vars[spec$vars %in% avail]
-  missing <- spec$vars[!spec$vars %in% avail]
-
-  if (length(missing) > 0) {
-    cli::cli_warn("Domain {.val {domain}}: variables not found and skipped: {.val {missing}}")
+  missing_optional <- setdiff(missing, required)
+  if (length(missing_optional) > 0) {
+    cli::cli_warn("Domain {.val {domain}}: these optional variables are not available and are not in the result: {.val {missing_optional}}")
   }
 
   lazy <- dplyr::select(lazy, dplyr::all_of(sel_vars))
