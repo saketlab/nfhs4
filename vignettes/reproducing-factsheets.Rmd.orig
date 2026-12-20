@@ -1,0 +1,161 @@
+---
+title: "Reproduce the NFHS-4 Fact Sheet"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Reproduce the NFHS-4 Fact Sheet}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  fig.path = "images/reproducing-factsheets-",
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  dpi = 150,
+  out.width = "100%",
+  message = FALSE,
+  warning = FALSE
+)
+options(survey.lonely.psu = "adjust", cli.num_colors = 1)
+```
+
+This vignette shows how to download the official **NFHS-4 (2015-16) India National Fact Sheet (OF31)** PDF, compute the
+key NFHS-4 (2015-16) indicators from unit-level DHS microdata with
+`nfhs4_factsheet()`, `nfhs4_fertility()`, and `nfhs4_child_mortality()`, and
+verify them against the published India figures bundled in the package.
+
+## 1. Download the official NFHS-4 Fact Sheet PDF
+
+No DHS login is required to download the official fact sheet PDF (`NFHS4_India_National_FactSheet_OF31.pdf`).
+Run the bundled script from a terminal or call `nfhs4_download_factsheet()`
+directly in R:
+
+```sh
+Rscript inst/scripts/download_factsheet.R data-raw/factsheet
+```
+
+```{r}
+library(nfhs4)
+library(dplyr)
+library(ggplot2)
+
+# Downloads https://dhsprogram.com/pubs/pdf/OF31/India_National_FactSheet.pdf
+nfhs4_download_factsheet("~/docs/nfhs4")
+```
+
+## 2. Inspect the bundled published India benchmarks
+
+`nfhs4` bundles the official published India values for NFHS-4 (2015-16) in
+`inst/extdata/factsheet_published.csv` (sourced from the official DHS Program
+OF31 publication and DHS StatCompiler `IA2015DHS`):
+
+```{r}
+published <- read.csv(
+  system.file("extdata", "factsheet_published.csv", package = "nfhs4"),
+  stringsAsFactors = FALSE
+)
+head(published)
+```
+
+## 3. Compute NFHS-4 fact sheet indicators from microdata
+
+Connect to your built NFHS-4 Parquet directory (created once with
+`nfhs4_setup()` or `nfhs4_build()`) and compute all harmonized indicators in
+DuckDB:
+
+```{r}
+con <- nfhs4_connect("~/data/nfhs4")
+
+# Browse all available harmonized indicators by topic
+nfhs4_factsheet_indicators()
+
+# Compute national and state estimates (total, urban, rural) in DuckDB
+computed <- nfhs4_factsheet(con, level = "state")
+
+# Keep India national rows (v024 is NA for India)
+india_computed <- computed |>
+  filter(is.na(v024)) |>
+  select(indicator, name, topic, label, residence, value, n)
+```
+
+## 4. Inspect exact indicator rules with `nfhs4_explain()`
+
+Every indicator in `nfhs4_factsheet()` documents its source recode, survey
+weight, numerator condition, and denominator population rules. Passing `con`
+also reports how many records each rule keeps and removes:
+
+```{r}
+nfhs4_explain("contraception_modern", con)
+nfhs4_explain("stunting", con)
+nfhs4_explain("institutional_births", con)
+```
+
+## 5. Fertility and child mortality rates
+
+Total fertility rate (TFR) and child mortality rates (NNMR, IMR, U5MR) follow
+the DHS period-rate and synthetic-cohort life-table algorithms:
+
+```{r}
+fert <- nfhs4_fertility(con, by = "national") |>
+  filter(age_group == "TFR") |>
+  transmute(name = "tfr", residence = "total", value = rate)
+
+mort <- nfhs4_child_mortality(con, by = "national") |>
+  filter(measure %in% c("NNMR", "IMR", "U5MR")) |>
+  transmute(name = tolower(measure), residence = "total", value = rate)
+```
+
+## 6. Compare microdata estimates against the published fact sheet
+
+Join your computed India figures with the published reference CSV to check
+reproduction accuracy:
+
+```{r}
+all_computed <- bind_rows(
+  india_computed |> select(name, residence, value),
+  fert,
+  mort
+)
+
+compared <- published |>
+  inner_join(all_computed, by = c("name", "residence")) |>
+  mutate(
+    rounded = ifelse(name == "sex_ratio", round(value), round(value, 1)),
+    diff = round(rounded - published, 2)
+  )
+
+compared |>
+  summarise(
+    indicators_compared = n(),
+    within_0.5_pt = sum(abs(diff) <= 0.5),
+    within_1.5_pt = sum(abs(diff) <= 1.5),
+    median_abs_diff = median(abs(diff))
+  )
+
+compared |>
+  filter(name != "sex_ratio") |>
+  ggplot(aes(x = published, y = value)) +
+  geom_abline(colour = "grey60", linewidth = 0.4) +
+  geom_point(size = 2.5, colour = nfhs4_colours[["Urban"]], alpha = 0.85) +
+  labs(
+    x = "Published NFHS-4 value",
+    y = "Calculated from microdata",
+    title = "NFHS-4 (2015-16) India Fact Sheet reproduction"
+  ) +
+  theme_nfhs4()
+```
+
+## 7. Round-specific methodological notes for NFHS-4
+
+- **First district-representative round**: NFHS-4 covers 29 states, 7 union territories, and 640 districts (`sdistri` / `shdistri` / `smdistri`), so `nfhs4_factsheet(con, level = "district")` also works.
+- **Household amenities unit**: NFHS-4 OF31 reports electricity, improved drinking water, and improved sanitation as percentages of **households** (`hr`), whereas NFHS-5 switched to population living in households (`pr`, de jure).
+- **Men's biomarkers & spousal violence**: Men's BMI (`hb40`) and anaemia (`hb56 < 130`, altitude/smoking-adjusted Hb < 13.0 g/dL) are joined from `household_member` to `men` (`menb`), women's BMI excludes pregnant women and births in the preceding 2 months (`v222 >= 2`), and spousal violence covers ever-married women aged **15-49** (NFHS-5 changed this to 18-49).
+- **Revised unmet need**: NFHS-4 switched from `v626` to the revised DHS definition `v626a`.
+- **National Fact Sheet (OF31)**: Publishes Urban, Rural, and Total India indicators alongside NFHS-3 Total benchmarks.
+
+```{r}
+nfhs4_disconnect(con)
+```

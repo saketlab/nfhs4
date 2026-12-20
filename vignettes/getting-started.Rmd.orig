@@ -1,0 +1,101 @@
+---
+title: "Getting Started: The NFHS-4 Sample Design and Survey Weights"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting Started: The NFHS-4 Sample Design and Survey Weights}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  fig.path = "images/getting-started-",
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  dpi = 150,
+  out.width = "100%",
+  message = FALSE,
+  warning = FALSE
+)
+options(survey.lonely.psu = "adjust", cli.num_colors = 1)
+```
+
+If you are new to survey data, three concepts control every estimate you compute
+from NFHS-4 (2015-16): **strata**, **clusters (PSUs)**, and **survey weights**.
+
+## 1. The NFHS-4 sample
+
+NFHS-4 interviewed 601,509 households, 699,686 women aged 15-49, and 112,122 men aged 15-54 across 640 districts (all 29 states, 7 union territories, and 640 districts). Like all DHS
+surveys, NFHS-4 used a **stratified two-stage cluster design**:
+
+1. **Strata** (`v022` / `hv022`) divide each state into urban and rural sampling
+   frames so every area is guaranteed coverage.
+2. **Primary Sampling Units / clusters** (`v021` / `hv021`) are villages or
+   urban census blocks selected with probability proportional to size. Because
+   neighbors in the same cluster are more similar than random strangers, ignoring
+   clustering makes standard errors too small.
+3. **Survey weights** (`v005` / `hv005`, divided by `1,000,000`) correct for
+   unequal selection probabilities and non-response so state and national
+   estimates represent the population.
+
+In NFHS-4, the individual recode uses `v005` (weight / 1e6), `v021` (PSU/cluster), and `v022` (stratum). `nfhs4_svydesign()` detects these automatically.
+
+## 2. Connect and explore variables
+
+```{r}
+library(nfhs4)
+library(dplyr)
+
+con <- nfhs4_connect("~/data/nfhs4")
+
+# Browse curated research domains by category
+nfhs4_domain_info()
+
+# Search variable labels (supports typo-tolerant fuzzy search)
+nfhs4_find(con, "schooling")
+nfhs4_find(con, "anemea", fuzzy = TRUE)
+
+# Read the full verbatim questionnaire wording (works offline)
+nfhs4_questions("drinking water")
+```
+
+## 3. Compute survey-weighted estimates with 95% confidence intervals
+
+Every domain from `nfhs4_domain()` automatically brings along the survey design
+columns needed by `nfhs4_svydesign()`:
+
+```{r}
+options(survey.lonely.psu = "adjust")
+
+edu <- nfhs4_domain(con, "education") |>
+  collect() |>
+  mutate(secondary_plus = as.integer(v106 >= 2))
+
+design <- nfhs4_svydesign(edu)
+
+# National weighted estimate
+survey::svymean(~secondary_plus, design, na.rm = TRUE)
+
+# State-level estimates with 95% Wald confidence intervals
+by_state <- nfhs4_svyby(design, ~secondary_plus, ~v024) |>
+  nfhs4_decode(con, v024, table = "individual")
+
+nfhs4_plot_ranked_bar(by_state, secondary_plus) + scale_y_percent()
+```
+
+## 4. Harmonized fact sheet indicators, fertility, and child mortality
+
+```{r}
+# Inspect available harmonized indicators by topic
+nfhs4_factsheet_indicators()
+nfhs4_explain("stunting")
+
+# Compute indicators, TFR, and child mortality rates directly in DuckDB
+nfhs4_factsheet(con, indicators = c("stunting", "contraception_modern"))
+nfhs4_fertility(con)
+nfhs4_child_mortality(con)
+
+nfhs4_disconnect(con)
+```

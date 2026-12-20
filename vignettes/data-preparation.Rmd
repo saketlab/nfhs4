@@ -1,0 +1,90 @@
+---
+title: "Prepare the NFHS-4 Data"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Prepare the NFHS-4 Data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+The DHS Program distributes NFHS-4 (2015-16) microdata only to registered users.
+Download the Stata (`.DTA`) files once, then build the local Parquet files and
+`labels.duckdb`.
+
+## 1. Request access at the DHS Program
+
+Register at the [DHS Program](https://dhsprogram.com/data/dataset_admin/login_main.cfm)
+and request approval for **India 2015-16 (NFHS-4)** (`IA2015DHS`).
+
+Expected Stata recode files:
+
+```
+NFHS4/
+  Births/IABR74FL.DTA
+  Children/IAKR74FL.DTA
+  Couples/IACR74FL.DTA
+  Household/IAHR74FL.DTA
+  HouseholdMember/IAPR74FL.DTA
+  Individual/IAIR74FL.DTA
+  Men/IAMR74FL.DTA
+```
+
+## 2. One-step download and build inside your IDE
+
+Install the optional build/download helpers once:
+
+```{r}
+install.packages(c("rdhs", "httr", "getPass", "haven", "arrow"))
+```
+
+Then run `nfhs4_setup()` (all five packages `nfhs1` through `nfhs5` share one
+DHS login file so you enter your credentials only once):
+
+```{r}
+library(nfhs4)
+
+nfhs4_setup(
+  dta_dir    = "~/data/nfhs4_dta",
+  output_dir = "~/data/nfhs4"
+)
+
+# Verify built tables, row counts, and sizes
+nfhs4_status("~/data/nfhs4")
+```
+
+Or build from DTA files you downloaded manually (any subfolder or flat layout):
+
+```{r}
+nfhs4_build(dta_root = "~/data/NFHS4", output_dir = "~/data/nfhs4")
+```
+
+## 3. Download the official public questionnaires and India Fact Sheet (no DHS login needed)
+
+```{r}
+nfhs4_questionnaire_urls()
+nfhs4_download_questionnaires("~/docs/nfhs4")
+nfhs4_download_factsheet("~/docs/nfhs4")
+```
+
+Or run the bundled standalone script to save the official fact sheet PDF:
+
+```sh
+Rscript inst/scripts/download_factsheet.R data-raw/factsheet
+```
+
+## 4. Command-line interface
+
+```{r}
+nfhs4_install_cli("~/.local/bin")
+```
+
+```sh
+nfhs4 setup ~/data/nfhs4_dta ~/data/nfhs4
+nfhs4 status ~/data/nfhs4
+nfhs4 questionnaires ~/docs/nfhs4
+nfhs4 factsheet ~/docs/nfhs4
+```

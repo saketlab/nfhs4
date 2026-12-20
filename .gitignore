@@ -43,8 +43,7 @@ CLAUDE.md
 AGENTS.md
 GEMINI.md
 
-# Vignettes and dev scratch stay local
-vignettes/
+# Dev scratch stays local
 dev/
 *.Rcheck/
 PROMPT-*.md
@@ -52,3 +51,7 @@ PROMPT-*.md
 # Planning scratch stays local
 steps.md
 goals.md
+
+# The committed *.Rmd and images/ are the website source
+vignettes/*.html
+vignettes/*.tmp
