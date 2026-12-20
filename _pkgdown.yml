@@ -8,7 +8,7 @@ template:
   light-switch: true
   preset: default
   bslib:
-    primary: "#c07828"
+    primary: "#1476DC"
     secondary: "#6b7689"
     body-bg: "#f8f7f9"
     body-color: "#171923"
@@ -34,7 +34,7 @@ template:
           document.documentElement.setAttribute('data-bs-theme', stored);
         })();
       </script>
-      <meta name="keywords" content="NFHS-4, 2015-16, India, National Family Health Survey, R package, DHS microdata, DuckDB, Parquet, 8GB RAM, survey weights, fact sheet reproduction, health data, demographic analysis">
+      <meta name="keywords" content="NFHS-4, 2015-16, India, National Family Health Survey, R package, DHS microdata, DuckDB, Parquet, survey weights, fact sheet reproduction, health data, demographic analysis">
       <meta name="author" content="Saket Choudhary">
       <meta name="robots" content="index, follow">
       <meta name="googlebot" content="index, follow">
@@ -64,7 +64,7 @@ template:
           "price": "0",
           "priceCurrency": "USD"
         },
-        "description": "R package for laptop-safe (<8GB RAM) queries on NFHS-4 (National Family Health Survey, Round 4, 2015-16) unit-level microdata in Parquet via DuckDB. Covers 601,509 households, 699,686 women aged 15-49, and 112,122 men aged 15-54 across 640 districts, reproduces official fact sheets.",
+        "description": "R package for queries on NFHS-4 (National Family Health Survey, Round 4, 2015-16) unit-level microdata in Parquet via DuckDB. Covers 601,509 households, 699,686 women aged 15-49, and 112,122 men aged 15-54 across 640 districts, reproduces official fact sheets.",
         "author": {
           "@type": "Person",
           "name": "Saket Choudhary",
@@ -83,15 +83,13 @@ template:
 home:
   title: "nfhs4 - NFHS-4 (2015-16) Microdata for R"
   description: >
-    R package for laptop-safe (<8GB RAM) queries on NFHS-4 (2015-16) unit-level
+    R package for queries on NFHS-4 (2015-16) unit-level
     microdata with DuckDB and Parquet, survey design setup, official fact sheet
-    reproduction, questionnaire access, and harmonized rows for cross-round
-    pooling in bharatversh.
+    reproduction, questionnaire access, and harmonized rows that
+    bharatverse pools across rounds.
   links:
-  - text: Browse source code
-    href: https://github.com/saketlab/nfhs4
-  - text: Report a bug
-    href: https://github.com/saketlab/nfhs4/issues
+  - text: Compare with other surveys (bharatverse)
+    href: https://bharatverse.saketlab.org
 
 navbar:
   structure:
@@ -117,7 +115,7 @@ navbar:
 
 reference:
 - title: "Setup"
-  desc: "Download, build in bounded memory (<8GB RAM), inspect, and connect to the NFHS-4 DuckDB + Parquet backend"
+  desc: "Download, build in bounded memory, inspect, and connect to the NFHS-4 DuckDB + Parquet backend"
   contents:
   - setup_dhsrc
   - nfhs4_setup
@@ -128,6 +126,7 @@ reference:
   - nfhs4_connect
   - nfhs4_disconnect
   - nfhs4_install_cli
+  - nfhs4_cli_path
 
 - title: "Data Access"
   desc: "Query individual tables, pre-joined SQL views, and ready-made analysis domains"
@@ -141,7 +140,7 @@ reference:
   - nfhs4_cross
 
 - title: "Cross-Round Rows"
-  desc: "Harmonized rows that the bharatversh package pools across NFHS rounds"
+  desc: "Harmonized rows that the bharatverse package pools across NFHS rounds"
   contents:
   - nfhs4_harmonize
 

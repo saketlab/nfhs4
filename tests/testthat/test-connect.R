@@ -1,4 +1,4 @@
-test_that("nfhs4_connect validates data_dir and sets the bharatversh attributes", {
+test_that("nfhs4_connect validates data_dir and sets the bharatverse attributes", {
   withr::with_options(list(nfhs4.data_dir = NULL), {
     expect_error(nfhs4_connect(), "data_dir.*NULL")
   })

@@ -34,7 +34,9 @@
 
 .nfhs4_state_geo <- function(path) {
   cached <- .nfhs4_geo_cache[[path]]
-  if (!is.null(cached)) return(cached)
+  if (!is.null(cached)) {
+    return(cached)
+  }
   geo <- sf::st_read(path, quiet = TRUE)
   if (!"v024" %in% names(geo)) {
     nm_col <- intersect(c("state_name", "ST_NM", "NAME_1"), names(geo))[1]
@@ -46,7 +48,9 @@
 
 .nfhs4_dist_geo <- function(path) {
   cached <- .nfhs4_geo_cache[[path]]
-  if (!is.null(cached)) return(cached)
+  if (!is.null(cached)) {
+    return(cached)
+  }
   geo <- sf::st_read(path, quiet = TRUE)
   if (!"sdistri" %in% names(geo)) {
     code_col <- intersect(c("REGCODE", "reg_code", "sdistri"), names(geo))[1]

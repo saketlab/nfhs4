@@ -130,12 +130,14 @@ NFHS4_DOMAINS <- list(
 
 
 # recode design with the domain weight override
-.nfhs4_spec_design <- function(spec) {
+.nfhs4_domain_design <- function(spec) {
+  if (is.null(spec$design)) {
+    return(NULL)
+  }
   d <- .NFHS4_DESIGN[[spec$design]]
   if (!is.null(spec$weight)) d[["weight"]] <- spec$weight
   d
 }
-
 
 # recode weight, PSU and strata, plus a domain weight override
 .nfhs4_domain_design_cols <- function(spec) {
@@ -185,7 +187,7 @@ nfhs4_domain_info <- function() {
     description = unname(vapply(NFHS4_DOMAINS, function(x) x$description %||% "", character(1))),
     view = unname(vapply(NFHS4_DOMAINS, `[[`, character(1), "view")),
     recode = unname(vapply(NFHS4_DOMAINS, `[[`, character(1), "design")),
-    weight = unname(vapply(NFHS4_DOMAINS, function(x) .nfhs4_spec_design(x)[["weight"]], character(1))),
+    weight = unname(vapply(NFHS4_DOMAINS, function(x) .nfhs4_domain_design(x)[["weight"]], character(1))),
     n_vars = unname(vapply(NFHS4_DOMAINS, function(x) length(x$vars), integer(1)))
   )
 }

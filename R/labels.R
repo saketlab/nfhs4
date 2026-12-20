@@ -316,3 +316,41 @@ nfhs4_missing <- function(con, table, variables = NULL) {
   if (length(variables)) out <- dplyr::filter(out, .data$variable %in% !!tolower(variables))
   out
 }
+
+
+.nfhs4_label_codes <- function(con, var) {
+  if (!.labels_available(con)) {
+    return(numeric())
+  }
+  codes <- suppressWarnings(as.numeric(nfhs4_val_labels(con, var)$value))
+  unique(codes[!is.na(codes)])
+}
+
+# lowest DHS special code: first labelled one; without labels, a maximum of 96-99, 996-999 and so on
+.nfhs4_special_from <- function(codes, max_value) {
+  codes <- codes[codes >= 90]
+  if (length(codes)) {
+    return(min(codes))
+  }
+  if (is.na(max_value) || max_value < 96) {
+    return(NULL)
+  }
+  from <- 10^nchar(format(floor(max_value), scientific = FALSE)) - 4
+  if (max_value >= from) from
+}
+
+# from the whole domain, so a state filter does not change the rows that a statistic uses
+.nfhs4_special_code <- function(con, domain, var, codes = .nfhs4_label_codes(con, var)) {
+  spec <- NFHS4_DOMAINS[[domain]]
+  # 96 can be a real answer of a coded variable
+  if (var %in% spec$decode_vars) {
+    return(NULL)
+  }
+  # lazy argument: the query runs only if the labels give no special code
+  .nfhs4_special_from(
+    codes,
+    .nfhs4_tbl(con, spec$view) |>
+      dplyr::summarise(m = max(as.numeric(.data[[var]]), na.rm = TRUE)) |>
+      dplyr::pull("m")
+  )
+}

@@ -38,6 +38,16 @@
 }
 
 .nfhs4_fs_defs <- function() {
+  vax <- function(x) rlang::expr(!is.na(!!rlang::sym(x)) & !!rlang::sym(x) %in% 1:3)
+  c1223 <- quote(b5 == 1 & v008 - b3 >= 12 & v008 - b3 <= 23)
+  dpt3 <- rlang::expr(!!vax("h3") & !!vax("h5") & !!vax("h7"))
+  polio3 <- rlang::expr(!!vax("h4") & !!vax("h6") & !!vax("h8"))
+  full <- rlang::expr(!!vax("h2") & !!vax("h9") & !!polio3 & !!dpt3)
+  costs <- rlang::syms(c("s448aa", "s448ba", "s448bb", "s448bc", "s448bd"))
+  join <- function(op, f) Reduce(function(a, b) call(op, a, b), lapply(costs, f))
+  oop <- join("+", function(x) rlang::expr(ifelse(!is.na(!!x) & !!x < 99998, !!x, 0)))
+  oop_dk <- join("|", function(x) rlang::expr((!is.na(!!x) & !!x >= 99998)))
+
   defs <- list(
     .fsi(1, "pr", hv106 %in% 1:3, hv103 == 1 & hv104 == 2 & hv105 >= 6 & hv105 < 98),
     .fsi(2, "pr", hv105 < 15, hv103 == 1),
@@ -47,6 +57,7 @@
     .fsi(9, "hr", hv205 %in% c(11, 12, 13, 15, 21, 22, 41) & !is.na(hv225) & hv225 == 0, !is.na(hv205)),
     .fsi(10, "hr", hv226 %in% 1:4, !is.na(hv226)),
     .fsi(11, "hr", hv234a == 1, hv234a %in% 0:1),
+    .fsi(12, "hr", sh54 == 1, !is.na(sh54)),
     .fsi(14, "ir", (!is.na(v106) & v106 >= 2) | (!is.na(v155) & v155 %in% 1:2)),
     .fsi(15, "mr", (!is.na(mv106) & mv106 >= 2) | (!is.na(mv155) & mv155 %in% 1:2), mv012 < 50),
     .fsi(16, "ir", !is.na(v133) & v133 >= 10 & v133 < 98, !is.na(v133) & v133 < 98),
@@ -64,9 +75,18 @@
     .fsi(37, "ir", v626a == 1, v502 == 1),
     .fsi(40, "kr", !is.na(m13) & m13 < 4, bidx == 1),
     .fsi(41, "kr", !is.na(m14) & m14 >= 4 & m14 < 98, bidx == 1),
+    .fsi(43, "kr", !is.na(m46) & m46 >= 100 & m46 < 998, bidx == 1),
+    .fsi(47, "kr", !!oop, bidx == 1 & m15 >= 20 & m15 <= 27 & !is.na(s448aa) & !(!!oop_dk), type = "mean"),
     .fsi(50, "kr", m15 >= 20 & m15 <= 39, !is.na(m15)),
     .fsi(51, "kr", m15 >= 20 & m15 <= 29, !is.na(m15)),
     .fsi(54, "kr", m17 == 1, !is.na(m17)),
+    .fsi(55, "kr", !is.na(m17) & m17 == 1, !is.na(m15) & m15 >= 30 & m15 <= 39),
+    .fsi(56, "kr", !is.na(m17) & m17 == 1, !is.na(m15) & m15 >= 20 & m15 <= 29),
+    .fsi(57, "kr", !!full, !!c1223),
+    .fsi(59, "kr", !!vax("h2"), !!c1223),
+    .fsi(60, "kr", !!polio3, !!c1223),
+    .fsi(61, "kr", !!dpt3, !!c1223),
+    .fsi(62, "kr", !!vax("h9"), !!c1223),
     .fsi(81, "pr", hc70 < -200, hv103 == 1 & !is.na(hc70) & hc70 < 9996),
     .fsi(82, "pr", hc72 < -200, hv103 == 1 & !is.na(hc72) & hc72 < 9996),
     .fsi(83, "pr", hc72 < -300, hv103 == 1 & !is.na(hc72) & hc72 < 9996),
@@ -88,7 +108,11 @@
     .fsi(129, "mr", mv463z == 0, mv012 < 50 & !is.na(mv463z))
   )
   names(defs) <- vapply(defs, function(d) as.character(d$id), character(1))
-  structure(defs, derived = list())
+  derived <- list(
+    delivery_cost = list(expr = oop, desc = "transport + hospital stay + tests + medicines + other (s448aa, s448ba-d)"),
+    cost_dont_know = list(expr = oop_dk, desc = "any delivery cost item with the answer \"don't know\"")
+  )
+  structure(defs, derived = derived)
 }
 
 # Survey variables referenced inside quoted indicator definitions

@@ -1,16 +1,16 @@
 .mcp_test_con <- function(.local_envir = parent.frame()) {
   rows <- data.frame(
     caseid = paste0("c", 1:10),
-    v024   = c(rep(2L, 8), rep(4L, 2)),
+    v024 = c(rep(2L, 8), rep(4L, 2)),
     sdistri = 101L,
-    v025   = 1L,
+    v025 = 1L,
     v190 = 1L,
-    v005   = 1000000L,
-    v021  = 1:10,
-    v022   = 1L,
-    v106   = c(0, 2, 0, 2, 0, 2, 0, 2, 3, 3),
-    v107   = (1:10) * 2,
-    v133   = 1:10
+    v005 = 1000000L,
+    v021 = 1:10,
+    v022 = 1L,
+    v106 = c(0, 2, 0, 2, 0, 2, 0, 2, 3, 3),
+    v107 = (1:10) * 2,
+    v133 = 1:10
   )
   cols <- names(rows)
   vals <- apply(rows, 1, function(r) {
@@ -19,10 +19,14 @@
   sql <- sprintf("SELECT * FROM (VALUES\n%s\n) AS t(%s)", paste(vals, collapse = ",\n"), paste(cols, collapse = ", "))
   .nfhs4_bare_con(
     sql,
-    var_labels = data.frame(table_name = "individual", variable = c("v024", "v106", "v133"),
-                            variable_label = c("State", "Education level", "Education in single years")),
-    val_labels = data.frame(table_name = "individual", variable = "v024",
-                            value = c(2, 4), label = c("Andhra Pradesh", "Assam")),
+    var_labels = data.frame(
+      table_name = "individual", variable = c("v024", "v106", "v133"),
+      variable_label = c("State", "Education level", "Education in single years")
+    ),
+    val_labels = data.frame(
+      table_name = "individual", variable = "v024",
+      value = c(2, 4), label = c("Andhra Pradesh", "Assam")
+    ),
     .local_envir = .local_envir
   )
 }
@@ -95,4 +99,26 @@ test_that("nfhs4_mcp_correlation computes r via DuckDB CORR()", {
   res <- nfhs4_mcp_correlation(con, "education", "v133", "v107")
   expect_equal(res$n, 10L)
   expect_equal(round(res$r, 6), 1)
+})
+
+test_that("MCP statistics leave out the DHS special codes, as the CLI summary does", {
+  con <- .nfhs4_bare_con(
+    "SELECT 'c' || i AS caseid, CASE WHEN i > 8 THEN 4 ELSE 2 END AS v024, 101 AS sdistri, 1 AS v025, 1 AS v190,
+       1000000 AS v005, i AS v021, 1 AS v022, CASE WHEN i > 8 THEN 96 ELSE 1 END AS v106, i * 2 AS v107,
+       CASE WHEN i > 8 THEN 97 + (i - 9) * 2 ELSE i END AS v133
+     FROM range(1, 11) t(i)",
+    var_labels = data.frame(table_name = "individual", variable = "v133", variable_label = "Education in single years"),
+    val_labels = data.frame(table_name = "individual", variable = "v133", value = 97, label = "Inconsistent")
+  )
+  withr::local_options(nfhs4.mcp.min_cell_n = 1L)
+  res <- nfhs4_mcp_summary_stats(con, "education", "v133")
+  expect_equal(res$n, 8L)
+  expect_equal(res$mean_weighted, 4.5)
+  cli <- suppressMessages(.nfhs4_cli_run_summary(con, "education", "v133", weighted = TRUE))
+  expect_equal(cli$mean, res$mean_weighted)
+  expect_equal(nfhs4_mcp_proportion(con, "education", "v133", op = "gte", value = "5")$pct_unweighted, 50)
+  expect_equal(nfhs4_mcp_correlation(con, "education", "v133", "v107")$n, 8L)
+
+  # 96 can be a real answer of a coded variable
+  expect_equal(nfhs4_mcp_proportion(con, "education", "v106", op = "eq", value = "96")$pct_unweighted, 20)
 })

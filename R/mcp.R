@@ -41,7 +41,7 @@
 
 .nfhs4_mcp_design <- function(domain) {
   .check_domain(domain, hint = "Use {.fn nfhs4_mcp_list_domains} first.")
-  .nfhs4_spec_design(NFHS4_DOMAINS[[domain]])
+  .nfhs4_domain_design(NFHS4_DOMAINS[[domain]])
 }
 
 # a district group also groups by its state
@@ -59,6 +59,10 @@
   lazy <- nfhs4_domain(con, domain, decode = FALSE)
   wt_col <- if (weighted) d[["weight"]]
   for (v in c(vars, wt_col)) lazy <- dplyr::filter(lazy, !is.na(.data[[v]]))
+  for (v in vars) {
+    special <- .nfhs4_special_code(con, domain, v)
+    if (!is.null(special)) lazy <- dplyr::filter(lazy, as.numeric(.data[[v]]) < !!special)
+  }
   # clients send NULL, NA or empty for no state filter
   if (length(state_code) == 1 && !is.na(state_code) && nzchar(state_code)) {
     lazy <- dplyr::filter(lazy, .data[[d[["state"]]]] == !!as.numeric(state_code))
@@ -206,6 +210,9 @@ nfhs4_mcp_list_states <- function() {
 #' only one group is suppressed, the function also suppresses the next
 #' smallest group. With `group_var = "sdistri"` (district), this rule applies in
 #' each state, because a call with `state_code` gives the state total.
+#'
+#' For a continuous variable, the MCP statistics leave out the DHS special codes
+#' (for example 9996 to 9998 in `hw70`, or 98 in `m14`).
 #'
 #' The weighted mean is only a point estimate (`sum(w * x) / sum(w)`).
 #' Design-based standard errors must have respondent-level rows, thus this

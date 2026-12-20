@@ -537,3 +537,26 @@ nfhs4_birth_sequences <- function(con, by = NULL, max_parity = 8L) {
   do.call(on.exit, list(substitute(set(old)), add = TRUE, after = FALSE), envir = envir)
   invisible(old)
 }
+
+# keeps DuckDB out of ~/.duckdb (CRAN policy); older versions lack shared_home
+.duckdb_drv <- function() {
+  if ("shared_home" %in% names(formals(duckdb::duckdb))) {
+    duckdb::duckdb(shared_home = FALSE)
+  } else {
+    duckdb::duckdb()
+  }
+}
+
+
+.check_fuzzy <- function(fuzzy) {
+  if (length(fuzzy) != 1L || is.na(fuzzy) || !is.logical(fuzzy)) {
+    cli::cli_abort("{.arg fuzzy} must be TRUE or FALSE.")
+  }
+}
+
+
+.check_fuzzy_threshold <- function(x) {
+  if (!.is_scalar_number(x) || !is.finite(x) || x < 0 || x > 1) {
+    cli::cli_abort("{.arg fuzzy_threshold} must be a single finite number between 0 and 1.")
+  }
+}

@@ -7,7 +7,7 @@
 \title{nfhs4: Query NFHS-4 microdata with DuckDB and Parquet}
 \description{
 Gives a light, memory-safe interface to NFHS-4 (2015-16) unit-level
-microdata. \code{\link[=nfhs4_harmonize]{nfhs4_harmonize()}} gives rows that the \code{bharatversh} package
+microdata. \code{\link[=nfhs4_harmonize]{nfhs4_harmonize()}} gives rows that the \code{bharatverse} package
 pools with the other NFHS rounds.
 
 \strong{Usual workflow:}
